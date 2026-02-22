@@ -1,0 +1,58 @@
+#!/bin/bash
+
+# Функция для вывода ошибки и выхода
+die() { echo -e "[!] $1"; exit 1; }
+
+# Функция для валидации чисел (0-255)
+validate_num() {
+    [[ "$1" =~ ^([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$ ]]
+}
+
+# Функция сканирования
+do_arping() {
+    local ip="$1"
+    echo "[*] IP : $ip"
+    sudo arping -c 3 -i "$INTERFACE" "$ip" 2> /dev/null
+}
+
+# 1. Проверка прав root
+if [[ $EUID -ne 0 ]]; then
+   die "Этот скрипт должен быть запущен с правами root (используйте sudo)."
+fi
+
+# 2. Сбор и проверка обязательных аргументов
+PREFIX="$1"
+INTERFACE="$2"
+SUBNET_ARG="$3"
+HOST_ARG="$4"
+
+if [[ -z "$PREFIX" || -z "$INTERFACE" ]]; then
+    die "Использование: $0 <PREFIX (x.x)> <INTERFACE> [SUBNET] [HOST]\nПример: $0 192.168 eth0"
+fi
+
+# Валидация PREFIX (формат x.x)
+if [[ ! "$PREFIX" =~ ^([0-9]{1,3}\.[0-9]{1,3})$ ]]; then
+    die "Неверный формат PREFIX. Ожидается x.x (например, 192.168)"
+fi
+
+# 3. Логика определения диапазона сканирования
+# Определяем диапазоны для подсети и хоста
+S_START=1; S_END=255
+H_START=1; H_END=255
+
+if [[ -n "$SUBNET_ARG" ]]; then
+    validate_num "$SUBNET_ARG" || die "Неверный SUBNET: $SUBNET_ARG"
+    S_START=$SUBNET_ARG; S_END=$SUBNET_ARG
+    
+    if [[ -n "$HOST_ARG" ]]; then
+        validate_num "$HOST_ARG" || die "Неверный HOST: $HOST_ARG"
+        H_START=$HOST_ARG; H_END=$HOST_ARG
+    fi
+fi
+
+# 4. Основной цикл (без дублирования кода)
+for (( s=$S_START; s<=$S_END; s++ )); do
+    for (( h=$H_START; h<=$H_END; h++ )); do
+        do_arping "${PREFIX}.${s}.${h}"
+    done
+done
