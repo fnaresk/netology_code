@@ -33,8 +33,8 @@ sudo apt install zabbix-agent2 -y
 
 # редактирование файла конфига агента
 # В файле /etc/zabbix/zabbix_agent2.conf были изменены параметры:
-# Server=127.0.0.1 (или IP сервера)
-# Hostname=Zabbix server (или уникальное имя хоста)
+# Server=127.0.0.1 (ну айпи сервера)
+# Hostname=Zabbix server (или свое)
 
 # перезапуск и проверка службы агента (тут мы молимся)
 sudo systemctl restart zabbix-agent2
